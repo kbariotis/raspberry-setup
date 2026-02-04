@@ -1,0 +1,15 @@
+---
+- name: Configure Raspberry Pi Server
+  hosts: pi
+  become: yes
+  gather_facts: yes
+  pre_tasks:
+    - name: Remove broken Docker repository file (bootstrap fix)
+      file:
+        path: /etc/apt/sources.list.d/docker.list
+        state: absent
+      become: yes
+  roles:
+    - common
+    - docker
+    - services

@@ -1,0 +1,35 @@
+---
+- name: Ensure docker-compose directory exists
+  file:
+    path: /opt/docker-compose
+    state: directory
+    mode: "0755"
+
+- name: Copy docker-compose stack
+  copy:
+    src: ../../../docker-compose/docker-stack.yml
+    dest: /opt/docker-compose/docker-stack.yml
+    mode: "0644"
+
+- name: Create service config directories
+  file:
+    path: "/opt/docker-compose/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - homeassistant/config
+    - jackett/config
+
+- name: Check if Docker binary exists
+  stat:
+    path: /usr/bin/docker
+  register: docker_stat_services
+
+- name: Launch docker-compose stack
+  community.docker.docker_compose_v2:
+    project_src: /opt/docker-compose
+    files:
+      - docker-stack.yml
+    state: present
+    remove_orphans: true
+  when: not ansible_check_mode or docker_stat_services.stat.exists

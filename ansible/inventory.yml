@@ -1,0 +1,5 @@
+all:
+  hosts:
+    pi:
+      ansible_host: 192.168.68.110
+      ansible_user: pi

@@ -1,0 +1,28 @@
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2025.11.3
+    container_name: homeassistant
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./homeassistant/config:/config
+      - /run/dbus:/run/dbus:ro
+    environment:
+      - TZ=Europe/Athens
+    restart: unless-stopped
+    privileged: true
+
+  jackett:
+    image: lscr.io/linuxserver/jackett:arm32v7-0.21.352
+    container_name: jackett
+    ports:
+      - "9117:9117"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Athens
+    volumes:
+      - ./jackett/config:/config
+    restart: unless-stopped
+
