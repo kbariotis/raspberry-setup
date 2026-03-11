@@ -1,0 +1,37 @@
+---
+- name: Install ddclient
+  apt:
+    name: ddclient
+    state: present
+
+- name: Deploy ddclient configuration
+  template:
+    src: ddclient.conf.j2
+    dest: /etc/ddclient.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart ddclient
+
+- name: Deploy ddclient systemd unit
+  copy:
+    src: ddclient.service
+    dest: /etc/systemd/system/ddclient.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart ddclient
+
+- name: Check if ddclient service unit exists
+  stat:
+    path: /etc/systemd/system/ddclient.service
+  register: ddclient_unit_stat
+
+- name: Enable and start ddclient service
+  service:
+    name: ddclient
+    enabled: yes
+    state: started
+  when: not ansible_check_mode or ddclient_unit_stat.stat.exists

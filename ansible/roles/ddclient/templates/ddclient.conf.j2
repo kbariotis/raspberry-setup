@@ -1,0 +1,13 @@
+# ddclient configuration for Cloudflare DNS updates
+# Managed by Ansible — do not edit on the Pi directly.
+
+syslog=yes
+ssl=yes
+
+use=web, web=https://api.ipify.org
+
+protocol=cloudflare
+zone={{ ddclient_cloudflare_zone }}
+login=token
+password={{ ddclient_cloudflare_api_token }}
+{{ ddclient_cloudflare_record }}

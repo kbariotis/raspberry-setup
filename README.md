@@ -1,6 +1,6 @@
 # Raspberry Pi Setup as Code
 
-This repository contains an Ansible playbook to reproducibly configure a Raspberry Pi with Docker, Home Assistant, and Jackett.
+This repository contains an Ansible playbook to reproducibly configure a Raspberry Pi with Docker, Home Assistant, Jackett, and ddclient (dynamic DNS via Cloudflare).
 
 ## Directory Structure
 
@@ -17,7 +17,8 @@ pi-setup/
 ├── docker-compose/
 │   ├── docker-stack.yml     # Docker Compose stack definition
 │   ├── homeassistant/       # Home Assistant config volume
-│   └── jackett/             # Jackett config volume
+│   ├── jackett/             # Jackett config volume
+│   └── ddclient/            # ddclient config (Cloudflare DDNS)
 └── README.md
 ```
 
@@ -110,7 +111,25 @@ Once the playbook completes:
 
 - **Home Assistant**: Access at `http://<pi-ip>:8123`
 - **Jackett**: Access at `http://<pi-ip>:9117`
+- **ddclient**: Runs in the background, updating Cloudflare DNS every 5 minutes
 - **Docker Compose**: Running at `/opt/docker-compose/`
+
+### ddclient (Cloudflare DDNS) Setup
+
+Before deploying, create your secrets file:
+
+```bash
+cp ansible/secrets.yml.example ansible/secrets.yml
+```
+
+Then edit `ansible/secrets.yml` with your real values:
+
+1. Create a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) with **Zone:DNS:Edit** permission
+2. Set `ddclient_cloudflare_api_token` to the token value
+3. Set `ddclient_cloudflare_zone` to your domain (e.g. `example.com`)
+4. Set `ddclient_cloudflare_record` to the DNS record to update (e.g. `home.example.com`)
+
+> **Note**: `ansible/secrets.yml` is gitignored. Only the `.example` file is committed. The config template at `docker-compose/ddclient/config/ddclient.conf.j2` is rendered by Ansible at deploy time.
 
 ## Daily Workflow
 

@@ -1,0 +1,2 @@
+# Ansible secrets (contains API tokens)
+ansible/secrets.yml

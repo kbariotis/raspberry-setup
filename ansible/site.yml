@@ -3,6 +3,8 @@
   hosts: pi
   become: yes
   gather_facts: yes
+  vars_files:
+    - secrets.yml
   pre_tasks:
     - name: Remove broken Docker repository file (bootstrap fix)
       file:
@@ -13,3 +15,4 @@
     - common
     - docker
     - services
+    - ddclient

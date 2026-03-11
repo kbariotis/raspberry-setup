@@ -52,6 +52,11 @@
     groups: docker
     append: yes
 
+- name: Check if Docker binary exists
+  stat:
+    path: /usr/bin/docker
+  register: docker_stat
+
 - name: Enable Docker service
   service:
     name: docker
