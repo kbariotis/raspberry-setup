@@ -5,9 +5,9 @@
     state: directory
     mode: "0755"
 
-- name: Copy docker-compose stack
-  copy:
-    src: ../../../docker-compose/docker-stack.yml
+- name: Deploy docker-compose stack
+  template:
+    src: docker-stack.yml.j2
     dest: /opt/docker-compose/docker-stack.yml
     mode: "0644"
 
@@ -19,6 +19,25 @@
   loop:
     - homeassistant/config
     - jackett/config
+
+- name: Deploy Home Assistant configuration
+  template:
+    src: configuration.yaml.j2
+    dest: /opt/docker-compose/homeassistant/config/configuration.yaml
+    mode: "0644"
+    force: yes # We want to manage this by code as requested
+
+- name: Ensure auxiliary HA files exist
+  file:
+    path: "/opt/docker-compose/homeassistant/config/{{ item }}"
+    state: touch
+    mode: "0644"
+    modification_time: preserve
+    access_time: preserve
+  loop:
+    - automations.yaml
+    - scripts.yaml
+    - scenes.yaml
 
 - name: Check if Docker binary exists
   stat:

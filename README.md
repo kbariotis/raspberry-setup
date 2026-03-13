@@ -5,30 +5,28 @@ This repository contains an Ansible playbook to reproducibly configure a Raspber
 ## Directory Structure
 
 ```
-pi-setup/
+pi/
+├── Makefile                 # Simplifies running Ansible commands
 ├── ansible/
-│   ├── ansible.cfg          # Ansible configuration
 │   ├── inventory.yml        # Pi host inventory
 │   ├── site.yml             # Main playbook
+│   ├── secrets.yml          # SSL keys and API tokens (Gitignored)
 │   └── roles/
-│       ├── common/          # System updates & packages
-│       ├── docker/          # Docker & docker-compose install
-│       └── services/        # Docker compose deployment
-├── docker-compose/
-│   ├── docker-stack.yml     # Docker Compose stack definition
-│   ├── homeassistant/       # Home Assistant config volume
-│   ├── jackett/             # Jackett config volume
-│   └── ddclient/            # ddclient config (Cloudflare DDNS)
+│       ├── common/          # System updates & base packages
+│       ├── docker/          # Docker runtime installation
+│       ├── proxy/           # Nginx reverse proxy & Cloudflare SSL
+│       ├── services/        # HA & Jackett (Infrastructure-as-Code)
+│       └── ddclient/        # Dynamic DNS updater
 └── README.md
 ```
 
 ## Prerequisites
 
-On your **control machine** (laptop/desktop):
+On your **control machine**:
 
-- Ansible 2.9+ installed (`pip install ansible`)
-- SSH access to your Pi (with SSH keys preferred)
-- Python 3 on your Raspberry Pi
+- Ansible installed (`brew install ansible`)
+- SSH access to your Pi
+- **Cloudflare Origin CA** certificates (required for secure end-to-end SSL)
 
 ## Initial Pi Setup (One-Time)
 
@@ -68,102 +66,32 @@ On your **control machine** (laptop/desktop):
 ## Usage
 
 ### 1. Update Inventory
+Edit `ansible/inventory.yml` with your Pi's IP address and SSH user.
 
-Edit [ansible/inventory.yml](ansible/inventory.yml) with your Pi's IP or hostname:
-
-```yaml
-all:
-  hosts:
-    pi:
-      ansible_host: 192.168.1.50 # Change to your Pi's IP
-      ansible_user: pi
-      ansible_python_interpreter: /usr/bin/python3
-```
-
-### 2. Test SSH Connection
-
+### 2. Configure Secrets
+Copy the template and fill in your Cloudflare credentials and SSL certificates:
 ```bash
-ssh pi@192.168.1.50
-# Should connect without issues. If prompted for password, use the Pi's password.
+cp ansible/secrets.example.yml ansible/secrets.yml
 ```
 
-### 3. Run the Playbook
-
-**Option A: With password prompt (if no SSH key configured)**
-
+### 3. Deploy via Makefile
+Use the provided Makefile to manage the Pi:
 ```bash
-ansible-playbook -i ansible/inventory.yml ansible/site.yml -k
+make ping      # Check connectivity
+make dry-run   # Simulate changes (safe)
+make apply     # Deploy everything to the Pi
 ```
 
-The `-k` flag prompts for the Pi's SSH password.
+## Accessing Services
 
-**Option B: Using SSH keys (recommended)**
+- **Home Assistant**: `https://ha.yourdomain.com` (Secured via Nginx + Cloudflare)
+- **Jackett**: `http://<pi-ip>:9117` (Internal LAN access only)
 
-```bash
-ansible-playbook -i ansible/inventory.yml ansible/site.yml
-```
-
-This assumes you have SSH key authentication set up with your Pi.
-
-### 4. Configure Services
-
-Once the playbook completes:
-
-- **Home Assistant**: Access at `http://<pi-ip>:8123`
-- **Jackett**: Access at `http://<pi-ip>:9117`
-- **ddclient**: Runs in the background, updating Cloudflare DNS every 5 minutes
-- **Docker Compose**: Running at `/opt/docker-compose/`
-
-### ddclient (Cloudflare DDNS) Setup
-
-Before deploying, create your secrets file:
-
-```bash
-cp ansible/secrets.yml.example ansible/secrets.yml
-```
-
-Then edit `ansible/secrets.yml` with your real values:
-
-1. Create a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) with **Zone:DNS:Edit** permission
-2. Set `ddclient_cloudflare_api_token` to the token value
-3. Set `ddclient_cloudflare_zone` to your domain (e.g. `example.com`)
-4. Set `ddclient_cloudflare_record` to the DNS record to update (e.g. `home.example.com`)
-
-> **Note**: `ansible/secrets.yml` is gitignored. Only the `.example` file is committed. The config template at `docker-compose/ddclient/config/ddclient.conf.j2` is rendered by Ansible at deploy time.
-
-## Daily Workflow
-
-### Update a Configuration
-
-1. Edit the relevant file (e.g., docker-compose configs, nginx confs)
-2. Commit to Git:
-   ```bash
-   git add .
-   git commit -m "Update Home Assistant config"
-   git push
-   ```
-3. Re-run Ansible:
-   ```bash
-   ansible-playbook -i ansible/inventory.yml ansible/site.yml
-   ```
-4. Changes are applied idempotently (safe to run multiple times)
-
-### Add a New Docker Service
-
-1. Add the service to [docker-compose/docker-stack.yml](docker-compose/docker-stack.yml)
-2. Create any necessary config directories
-3. Commit and re-run the playbook
-
-### View Logs
-
-```bash
-# SSH into Pi
-ssh pi@192.168.1.50
-
-# View docker logs
-docker ps
-docker logs -f <container-name>
-```
+## Project Philosophy: Config-as-Code
+This setup uses an **Ansible-First** approach. 
+- **Docker Stack**: Defined as a template in the `services` role.
+- **HA Config**: The `configuration.yaml` is managed in the repo; manual changes on the Pi will be overwritten.
+- **Networking**: Home Assistant is isolated on a private Docker bridge, accessible only via the Nginx proxy.
 
 
 ## Troubleshooting

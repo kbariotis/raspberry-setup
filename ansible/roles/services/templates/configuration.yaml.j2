@@ -1,0 +1,19 @@
+# Home Assistant Core configuration
+default_config:
+
+# Set up the frontend
+frontend:
+
+# Managed by Ansible - Changes will be overwritten
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 172.16.0.0/12    # Covers all standard Docker bridge/overlay subnets
+    - 192.168.0.0/16   # Covers private home networks
+    - 127.0.0.1        # Localhost
+    - ::1              # IPv6 Localhost
+
+# Example automation entry
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

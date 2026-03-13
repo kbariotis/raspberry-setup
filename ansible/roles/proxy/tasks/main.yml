@@ -1,0 +1,31 @@
+---
+- name: Ensure nginx config and ssl directories exist
+  file:
+    path: "/opt/docker-compose/nginx/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - conf.d
+    - ssl
+
+- name: Deploy SSL certificate
+  copy:
+    content: "{{ proxy_ssl_cert }}"
+    dest: /opt/docker-compose/nginx/ssl/cert.pem
+    mode: "0600"
+  no_log: true
+  when: proxy_ssl_cert is defined
+
+- name: Deploy SSL private key
+  copy:
+    content: "{{ proxy_ssl_key }}"
+    dest: /opt/docker-compose/nginx/ssl/key.pem
+    mode: "0600"
+  no_log: true
+  when: proxy_ssl_key is defined
+
+- name: Deploy Home Assistant Nginx config
+  template:
+    src: nginx_ha.conf.j2
+    dest: /opt/docker-compose/nginx/conf.d/ha.conf
+    mode: "0644"

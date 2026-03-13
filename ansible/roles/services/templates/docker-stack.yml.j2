@@ -1,15 +1,26 @@
-
 services:
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: nginx
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    networks:
+      - proxy-net
+    restart: unless-stopped
+
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2025.11.3
     container_name: homeassistant
-    ports:
-      - "8123:8123"
     volumes:
       - ./homeassistant/config:/config
       - /run/dbus:/run/dbus:ro
     environment:
       - TZ=Europe/Athens
+    networks:
+      - proxy-net
     restart: unless-stopped
     privileged: true
 
@@ -17,7 +28,7 @@ services:
     image: lscr.io/linuxserver/jackett:arm32v7-0.21.352
     container_name: jackett
     ports:
-      - "9117:9117"
+      - "9117:9117" # Exposed for Local LAN access only
     environment:
       - PUID=1000
       - PGID=1000
@@ -25,3 +36,7 @@ services:
     volumes:
       - ./jackett/config:/config
     restart: unless-stopped
+
+networks:
+  proxy-net:
+    driver: bridge
