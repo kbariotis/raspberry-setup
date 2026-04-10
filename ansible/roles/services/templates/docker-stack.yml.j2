@@ -38,6 +38,18 @@ services:
       - ./jackett/config:/config
     restart: unless-stopped
 
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=info
+      - LOG_HTML=false
+      - CAPTCHA_SOLVER=none
+      - TZ=Europe/Athens
+    ports:
+      - "8191:8191" # Exposed for Jackett
+    restart: unless-stopped
+
 networks:
   proxy-net:
     driver: bridge
