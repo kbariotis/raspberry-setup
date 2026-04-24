@@ -1,0 +1,14 @@
+---
+- name: restart dhcpcd
+  service:
+    name: dhcpcd
+    state: restarted
+  async: 10
+  poll: 0
+
+- name: restart NetworkManager
+  service:
+    name: NetworkManager
+    state: restarted
+  async: 60
+  poll: 0

@@ -1,0 +1,26 @@
+# A sample configuration for dhcpcd.
+# See dhcpcd.conf(5) for details.
+
+# Inform the DHCP server of our hostname for DDNS.
+hostname
+
+# Use the client id specified in the interface's client-id option.
+clientid
+
+# Persist interface configuration when dhcpcd exits.
+persistent
+
+# Rapid commit support.
+# Safe to enable by default because it requires the same option in the server.
+option rapid_commit
+
+# A list of options to request from the DHCP server.
+option domain_name_servers, domain_name, domain_search, host_name
+option classless_static_routes
+# Respect ARP, RFC 3927.
+option ntp_servers
+# Interface-specific configuration
+interface {{ static_interface | default('eth0') }}
+static ip_address={{ static_ip }}
+static routers={{ static_gateway }}
+static domain_name_servers={{ static_dns }}

@@ -1,6 +1,10 @@
 all:
   hosts:
     pi:
-      ansible_host: 192.168.100.12
+      ansible_host: 192.168.100.103
       ansible_user: pi
       ansible_python_interpreter: /usr/bin/python3
+      static_ip: 192.168.100.12/24
+      static_gateway: 192.168.100.1
+      static_dns: 1.1.1.1 8.8.8.8
+      static_interface: eth0

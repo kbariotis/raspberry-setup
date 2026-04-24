@@ -1,0 +1,42 @@
+---
+- name: Check if NetworkManager is active
+  command: systemctl is-active NetworkManager
+  register: nm_check
+  failed_when: false
+  changed_when: false
+
+- name: Configure static IP in dhcpcd.conf
+  template:
+    src: dhcpcd.conf.j2
+    dest: /etc/dhcpcd.conf
+    owner: root
+    group: netdev
+    mode: '0664'
+  when: nm_check.rc != 0
+  notify: restart dhcpcd
+
+- name: Ensure dhcpcd is enabled and started
+  service:
+    name: dhcpcd
+    state: started
+    enabled: yes
+  when: nm_check.rc != 0
+
+- name: Get active connections
+  command: nmcli -t -f NAME,DEVICE connection show --active
+  register: nm_conns
+  when: nm_check.rc == 0
+  changed_when: false
+
+- name: Configure static IP via NetworkManager
+  command: >
+    nmcli connection modify "{{ item.split(':')[0] }}"
+    ipv4.addresses "{{ static_ip }}"
+    ipv4.gateway "{{ static_gateway }}"
+    ipv4.dns "{{ static_dns | replace(' ', ',') }}"
+    ipv4.method manual
+  loop: "{{ nm_conns.stdout_lines }}"
+  when: 
+    - nm_check.rc == 0
+    - static_interface == item.split(':')[1]
+  notify: restart NetworkManager
